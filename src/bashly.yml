@@ -1,27 +1,85 @@
 name: ytmaloja
-help: Convert Google Takeout dumps of YouTube Music listening history to Maloja's export format.
-version: 0.1.0
+help: Convert YouTube Music listening history to Maloja's export format.
+version: 0.2.0
 
-args:
-- name: source
-  help: Path to your watch-history.json file.
-  validate: file_exists
-  required: true
+commands:
+- name: convert
+  help: Convert a Google Takeout watch-history.json dump to Maloja's export format.
+  default: true
 
-- name: out_dir
-  help: directory where the resulting maloja compatible file will be placed.
-  default: .
-  validate: parent_dir_exists
-  required: false
+  args:
+  - name: source
+    help: Path to your watch-history.json file.
+    validate: file_exists
+    required: true
 
-flags:
-- long: --timestamp
-  short: -t
-  arg: export_time
-  help: unix timestamp to use as the export time in the maloja file. Also names the output json.
-  validate: timestamp
-  required: false
+  - name: out_dir
+    help: directory where the resulting maloja compatible file will be placed.
+    default: .
+    validate: parent_dir_exists
+    required: false
 
-examples:
-- ytmaloja ./watch-history.json results
-- DEBUG=1 ytmaloja ./watch-history.json # enable debug logging
+  flags:
+  - long: --timestamp
+    short: -t
+    arg: export_time
+    help: unix timestamp to use as the export time in the maloja file. Also names the output json.
+    validate: timestamp
+    required: false
+
+  - long: --dry-run
+    help: Report what would be written without creating or modifying any file.
+
+  examples:
+  - ytmaloja convert ./watch-history.json results
+  - DEBUG=1 ytmaloja convert ./watch-history.json # enable debug logging
+  - ytmaloja convert ./watch-history.json --dry-run
+
+- name: fetch
+  help: Pull recent YouTube Music history directly from YT Music using a browser cookie, instead of a Google Takeout export.
+
+  args:
+  - name: out_dir
+    help: directory where the resulting maloja compatible file will be placed.
+    default: .
+    validate: parent_dir_exists
+    required: false
+
+  flags:
+  - long: --timestamp
+    short: -t
+    arg: export_time
+    help: unix timestamp to use as the export time in the maloja file. Also names the output json.
+    validate: timestamp
+    required: false
+
+  - long: --cookie
+    arg: cookie
+    help: "Raw 'Cookie' request header value copied from a logged-in music.youtube.com browser session. Prefer --cookie-file or YTM_COOKIE to avoid leaking it into shell history/process list."
+    required: false
+
+  - long: --cookie-file
+    arg: cookie_file
+    help: Path to a file containing the raw Cookie header value (see README for how to obtain one).
+    validate: file_exists
+    required: false
+
+  - long: --since
+    arg: since_date
+    help: "Only keep history entries on or after this date (anything GNU 'date -d' accepts, e.g. '2025-01-01', '3 days ago'). Best-effort: YT Music only exposes day-level precision, not exact times."
+    validate: date
+    required: false
+
+  - long: --limit
+    arg: limit
+    help: Only keep the N most recent history entries.
+    validate: integer
+    required: false
+
+  - long: --dry-run
+    help: Report what would be written without creating or modifying any file.
+
+  examples:
+  - ytmaloja fetch --cookie-file ./ytm_cookie.txt results
+  - YTM_COOKIE=$(cat ./ytm_cookie.txt) ytmaloja fetch --since '7 days ago'
+  - ytmaloja fetch --cookie-file ./ytm_cookie.txt --dry-run

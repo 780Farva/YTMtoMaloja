@@ -29,9 +29,19 @@ processed_data=$(process_data < "${args[source]}")
 
 log debug "data preprocessing complete. ${processed_data}"
 
-echo $processed_data | \
+scrobble_count=$(echo "$processed_data" | jq 'length')
+
+export_json=$(echo "$processed_data" | \
 jq --arg export_time $export_time -aM \
-'{ "maloja": {"export_time": $export_time}, 
-"scrobbles": [.[]] }' > $outfile
+'{ "maloja": {"export_time": $export_time},
+"scrobbles": [.[]] }')
+
+if [[ -n "${args[--dry-run]}" ]]; then
+  log info "Dry run: found ${scrobble_count} scrobble(s). Nothing was written to ${outfile}."
+  echo "$export_json"
+else
+  echo "$export_json" > "$outfile"
+  log info "Wrote ${scrobble_count} scrobble(s) to ${outfile}"
+fi
 
 log info "~*~*~*~ fin ~*~*~*~"
